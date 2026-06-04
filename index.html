@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Unificado - Distribuidora El Tigre</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar-custom {
+            background-color: #1e293b;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .navbar-brand {
+            color: #f8fafc !important;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+        .nav-link {
+            color: #cbd5e1 !important;
+            margin-right: 15px;
+            cursor: pointer;
+        }
+        .nav-link.active {
+            color: #38bdf8 !important;
+            font-weight: 600;
+            border-bottom: 2px solid #38bdf8;
+        }
+        .card-custom {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .table-container {
+            max-height: 650px;
+            overflow-y: auto;
+        }
+        .table.custom thead th {
+            position: sticky;
+            top: 0;
+            background-color: #0f172a;
+            color: white;
+            z-index: 10;
+        }
+        .badge-unidad {
+            background-color: #e2e8f0;
+            color: #334155;
+            font-weight: 600;
+        }
+        .row-guardando {
+            background-color: #fef08a !important;
+            transition: background-color 0.5s ease;
+        }
+        .btn-carrito {
+            position: relative;
+        }
+        .badge-carrito {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-custom py-3">
+        <div class="container-fluid mx-4">
+            <span class="navbar-brand"><i class="fa-solid fa-boxes-stacked me-2"></i> El Tigre del Sureste</span>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-4 me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" id="btn-almacen" onclick="cambiarSeccion('almacen')">
+                            <i class="fa-solid fa-box-open me-1"></i> Entrada de Almacén
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="btn-pedido" onclick="cambiarSeccion('pedido')">
+                            <i class="fa-solid fa-clipboard-list me-1"></i> Levantamiento de Pedido
+                        </a>
+                    </li>
+                </ul>
+                <button class="btn btn-primary btn-carrito me-3" id="btn-carrito-nav" onclick="cambiarSeccion('carrito')">
+                    <i class="fa-solid fa-cart-shopping me-2"></i> Ver Carrito
+                    <span class="badge bg-danger badge-carrito" id="contador-carrito">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-5 mt-4">
+        
+        <div id="cajaAlertaError" class="alert alert-danger py-2 mb-4" style="display: none;"></div>
+
+        <div id="seccion-almacen">
+            <div class="card card-custom p-4 mb-4 bg-white">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <h4 class="mb-1 text-slate-800">Entrada de Mercancía 📦</h4>
+                        <p class="text-muted small mb-0">Busca el producto por clave o descripción y registra las piezas que ingresaron al stock físico.</p>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                            <input type="text" id="inputBuscarAlmacen" class="form-control bg-light border-start-0 ps-0" placeholder="Buscar por clave o descripción en Almacén...">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-custom p-3 bg-white">
+                <div class="table-container">
+                    <table class="table table-hover table-striped align-middle custom" id="tablaAlmacen">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Clave</th>
+                                <th>Unidad</th>
+                                <th>Escala 1</th>
+                                <th>Escala 2</th>
+                                <th>Escala 3</th>
+                                <th>Escala 4</th>
+                                <th>Escala 5</th>
+                                <th>Descripción</th>
+                                <th class="text-center">Stock Actual</th>
+                                <th class="text-center" style="width: 160px;">Cantidad Entrante</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoAlmacen">
+                            <tr>
+                                <td colspan="11" class="text-center py-4 text-muted">
+                                    <div class="spinner-border spinner-border-sm me-2" role="status"></div> 
+                                    Conectando de forma segura con la base de datos de Excel...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="seccion-pedido" style="display: none;">
+            <div class="card card-custom p-4 mb-4 bg-white">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <h4 class="mb-1 text-slate-800">Levantamiento de Pedido 📝</h4>
+                        <p class="text-muted small mb-0">Busca los artículos solicitados por el cliente y añádelos al carrito de distribución.</p>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                            <input type="text" id="inputBuscarPedido" class="form-control bg-light border-start-0 ps-0" placeholder="Buscar por clave o descripción en Pedidos...">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-custom p-3 bg-white">
+                <div class="table-container">
+                    <table class="table table-hover table-striped align-middle custom" id="tablaPedidos">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Clave</th>
+                                <th>Unidad</th>
+                                <th>Escala 1</th>
+                                <th>Escala 2</th>
+                                <th>Escala 3</th>
+                                <th>Escala 4</th>
+                                <th>Escala 5</th>
+                                <th>Descripción</th>
+                                <th class="text-center">Stock Disp.</th>
+                                <th class="text-center" style="width: 160px;">Cantidad</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoPedidos">
+                            <tr>
+                                <td colspan="11" class="text-center py-4 text-muted">
+                                    <div class="spinner-border spinner-border-sm me-2" role="status"></div> 
+                                    Conectando de forma segura con la base de datos de Excel...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="seccion-carrito" style="display: none;">
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card card-custom p-4 bg-white mb-4">
+                        <h4 class="mb-3"><i class="fa-solid fa-basket-shopping text-primary me-2"></i> Artículos Seleccionados</h4>
+                        <div id="contenedor-items-carrito"></div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card card-custom p-4 bg-white sticky-top" style="top: 100px; z-index: 5;">
+                        <h4>Resumen del Pedido</h4>
+                        <hr>
+                        
+                        <div class="mb-3">
+                            <label for="nombreCliente" class="form-label fw-bold">Nombre del Cliente:</label>
+                            <input type="text" id="nombreCliente" class="form-control" placeholder="Ej. Tienda La Bendición">
+                        </div>
+
+                        <div id="errorStockCarrito" class="alert alert-danger py-2 small" style="display: none;"></div>
+
+                        <div class="d-flex justify-content-between align-items-center my-4 p-3 bg-light rounded">
+                            <span class="fw-bold h5 mb-0">Total General:</span>
+                            <span class="text-success fw-bold h4 mb-0" id="total-pedido">$0.00</span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Enviar Pedido a:</label>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="destinatarioWpp" id="radioJose" value="529995616862" checked>
+                                <label class="form-check-label" for="radioJose">
+                                    <i class="fa-solid fa-user me-1"></i> José (9995616862)
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="destinatarioWpp" id="radioTigre" value="529992227531">
+                                <label class="form-check-label" for="radioTigre">
+                                    <i class="fa-solid fa-paw me-1"></i> Tigre (9992227531)
+                                </label>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-success w-100 py-2 fw-bold" type="button" id="btnEnviarPedido" onclick="procesarYEnviarWhatsApp()">
+                            <i class="fa-brands fa-whatsapp me-2 h5 mb-0 align-middle"></i> Enviar Pedido
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+    const APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby7T2ErEcpggKJX97BfHHBqS_pvY0Oii-eFOg68e57qgjCa8kCzYp3jkEh02bVK0tPlkQ/exec';
+    let listaProductos = [];
+    let carrito = [];
+    let productosGuardando = new Set(); 
+
+    window.onload = function() {
+        obtenerProductosExcel();
+    };
+
+    function obtenerProductosExcel() {
+        fetch(APP_SCRIPT_URL)
+            .then(res => {
+                if (!res.ok) throw new Error('No se obtuvo respuesta correcta del servidor.');
+                return res.json();
+            })
+            .then(datos => {
+                if(datos.error) throw new Error(datos.error);
+                
+                listaProductos = datos;
+                const cajaError = document.getElementById('cajaAlertaError');
+                if (cajaError) cajaError.style.display = 'none';
+
+                actualizarTablasMaestras(listaProductos);
+            })
+            .catch(error => {
+                console.error('Error en sincronización:', error);
+                mostrarErrorEnPantClean("Error de sincronización. Verifica la publicación de tu Apps Script.");
+            });
+    }
+
+    function actualizarTablasMaestras(productos) {
+        renderizarTablaAlmacen(productos);
+        renderizarTablaPedidos(productos);
+    }
+
+    function renderizarTablaAlmacen(productos) {
+        const tbody = document.getElementById('cuerpoAlmacen');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        if (productos.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted py-4">No se encontraron productos.</td></tr>`;
+            return;
+        }
+
+        productos.forEach(prod => {
+            const estaGuardando = productosGuardando.has(prod.clave);
+            const tr = document.createElement('tr');
+            if (estaGuardando) tr.classList.add('row-guardando');
+
+            // Aseguramos conversión numérica limpia para formatear localmente
+            let p1 = parseFloat(String(prod.escala1).replace(/[^0-9.-]+/g,"")) || 0;
+            let p2 = parseFloat(String(prod.escala2).replace(/[^0-9.-]+/g,"")) || 0;
+            let p3 = parseFloat(String(prod.escala3).replace(/[^0-9.-]+/g,"")) || 0;
+            let p4 = parseFloat(String(prod.escala4).replace(/[^0-9.-]+/g,"")) || 0;
+            let p5 = parseFloat(String(prod.escala5).replace(/[^0-9.-]+/g,"")) || 0;
+
+            tr.innerHTML = `
+                <td>${prod.id}</td>
+                <td><strong>${prod.clave}</strong></td>
+                <td><span class="badge badge-unidad">${prod.unidad}</span></td>
+                <td>$${p1.toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
+                <td>$${p2.toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
+                <td>$${p3.toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
+                <td>${p4 > 0 ? '$' + p4.toLocaleString('es-MX', {minimumFractionDigits: 2}) : '-'}</td>
+                <td>${p5 > 0 ? '$' + p5.toLocaleString('es-MX', {minimumFractionDigits: 2}) : '-'}</td>
+                <td class="text-start small text-muted">${prod.descripcion}</td>
+                <td class="fw-bold text-center text-primary">${prod.stockActual}</td>
+                <td>
+                    <div class="input-group input-group-sm" style="width: 140px; margin: 0 auto;">
+                        <input type="number" class="form-control" id="cant_alm_${prod.clave}" value="0" min="1" ${estaGuardando ? 'disabled' : ''}>
+                        <button class="btn ${estaGuardando ? 'btn-warning' : 'btn-success'}" type="button" onclick="registrarEntrada('${prod.clave}')" ${estaGuardando ? 'disabled' : ''}>
+                            ${estaGuardando ? '<div class="spinner-border spinner-border-sm" role="status"></div>' : '<i class="fa-solid fa-plus"></i>'}
+                        </button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderizarTablaPedidos(productos) {
+        const tbody = document.getElementById('cuerpoPedidos');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        if (productos.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted py-4">No se encontraron productos.</td></tr>`;
+            return;
+        }
+
+        productos.forEach(prod => {
+            const tr = document.createElement('tr');
+            
+            let p1 = parseFloat(String(prod.escala1).replace(/[^0-9.-]+/g,"")) || 0;
+            let p2 = parseFloat(String(prod.escala2).replace(/[^0-9.-]+/g,"")) || 0;
+            let p3 = parseFloat(String(prod.escala3).replace(/[^0-9.-]+/g,"")) || 0;
+            let p4 = parseFloat(String(prod.escala4).replace(/[^0-9.-]+/g,"")) || 0;
+            let p5 = parseFloat(String(prod.escala5).replace(/[^0-9.-]+/g,"")) || 0;
+
+            tr.innerHTML = `
+                <td>${prod.id}</td>
+                <td><strong>${prod.clave}</strong></td>
+                <td><span class="badge badge-unidad">${prod.unidad}</span></td>
+                <td>$${p1.toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
+                <td>$${p2.toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
+                <td>$${p3.toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
+                <td>${p4 > 0 ? '$' + p4.toLocaleString('es-MX', {minimumFractionDigits: 2}) : '-'}</td>
+                <td>${p5 > 0 ? '$' + p5.toLocaleString('es-MX', {minimumFractionDigits: 2}) : '-'}</td>
+                <td class="text-start small text-muted">${prod.descripcion}</td>
+                <td class="fw-bold text-center ${prod.stockActual <= 0 ? 'text-danger' : 'text-primary'}">${prod.stockActual}</td>
+                <td>
+                    <div class="input-group input-group-sm" style="width: 130px; margin: 0 auto;">
+                        <input type="number" class="form-control" id="cant_ped_${prod.clave}" value="1" min="1">
+                        <button class="btn btn-primary" type="button" onclick="agregarAlCarrito('${prod.clave}')">
+                            <i class="fa-solid fa-cart-plus"></i>
+                        </button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    document.getElementById('inputBuscarAlmacen').addEventListener('input', function(e) {
+        const termino = e.target.value.toLowerCase().trim();
+        const filtrados = listaProductos.filter(p => p.clave.toLowerCase().includes(termino) || p.descripcion.toLowerCase().includes(termino));
+        renderizarTablaAlmacen(filtrados);
+    });
+
+    document.getElementById('inputBuscarPedido').addEventListener('input', function(e) {
+        const termino = e.target.value.toLowerCase().trim();
+        const filtrados = listaProductos.filter(p => p.clave.toLowerCase().includes(termino) || p.descripcion.toLowerCase().includes(termino));
+        renderizarTablaPedidos(filtrados);
+    });
+
+    function registrarEntrada(clave) {
+        const inputCant = document.getElementById(`cant_alm_${clave}`);
+        const cantidad = parseInt(inputCant.value);
+
+        if (isNaN(cantidad) || cantidad <= 0) {
+            alert('Por favor, ingresa una cantidad válida mayor a cero.');
+            return;
+        }
+
+        const prod = listaProductos.find(p => p.clave === clave);
+
+        if (confirm(`¿Confirmar la entrada de ${cantidad} piezas para la clave ${clave}?`)) {
+            productosGuardando.add(clave);
+            if (prod) prod.stockActual += cantidad;
+            
+            actualizarTablasMaestras(listaProductos);
+
+            // CORRECCIÓN: no-cors con text/plain para evadir bloqueo del navegador
+            fetch(APP_SCRIPT_URL, {
+                method: 'POST',
+                //mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify({ clave: clave, cantidad: cantidad, accion: 'entrada' })
+            })
+            .then(() => {
+                setTimeout(() => {
+                    productosGuardando.delete(clave);
+                    obtenerProductosExcel();
+                }, 3500);
+            })
+            .catch(err => {
+                console.error('Error de red:', err);
+                productosGuardando.delete(clave);
+                if (prod) prod.stockActual -= cantidad;
+                actualizarTablasMaestras(listaProductos);
+                alert('Hubo un problema de conexión con Google Sheets.');
+            });
+        }
+    }
+
+    function agregarAlCarrito(clave) {
+        const inputCant = document.getElementById(`cant_ped_${clave}`);
+        const cantidadSolicitada = parseInt(inputCant.value);
+        const prodMaestro = listaProductos.find(p => p.clave === clave);
+
+        if (isNaN(cantidadSolicitada) || cantidadSolicitada <= 0) {
+            alert('Por favor, ingresa una cantidad válida mayor a cero.');
+            return;
+        }
+
+        if (cantidadSolicitada > prodMaestro.stockActual) {
+            alert(`¡Error! Stock insuficiente. Solo cuentas con ${prodMaestro.stockActual} piezas.`);
+            return;
+        }
+
+        const itemExistente = carrito.find(item => item.clave === clave);
+
+        if (itemExistente) {
+            if ((itemExistente.cantidad + cantidadSolicitada) > prodMaestro.stockActual) {
+                alert(`Conflicto de stock: El acumulado en el carrito supera las ${prodMaestro.stockActual} piezas.`);
+                return;
+            }
+            itemExistente.cantidad += cantidadSolicitada;
+        } else {
+            carrito.push({
+                clave: prodMaestro.clave,
+                descripcion: prodMaestro.descripcion,
+                stockDisponible: prodMaestro.stockActual,
+                cantidad: cantidadSolicitada,
+                escalaSeleccionada: 'escala1',
+                precioPersonalizado: 0,
+                usarPrecioPersonalizado: false,
+                escalas: {
+                    escala1: prodMaestro.escala1,
+                    escala2: prodMaestro.escala2,
+                    escala3: prodMaestro.escala3,
+                    escala4: prodMaestro.escala4,
+                    escala5: prodMaestro.escala5
+                }
+            });
+        }
+
+        inputCant.value = "1";
+        actualizarContadoresYCarrito();
+        alert(`Añadido al pedido: ${prodMaestro.descripcion}`);
+    }
+
+    function actualizarContadoresYCarrito() {
+        document.getElementById('contador-carrito').textContent = carrito.length;
+        renderizarCarrito();
+        calcularTotalPedido();
+    }
+
+    function renderizarCarrito() {
+        const contenedor = document.getElementById('contenedor-items-carrito');
+        if (!contenedor) return;
+        contenedor.innerHTML = '';
+
+        if (carrito.length === 0) {
+            contenedor.innerHTML = `
+                <div class="text-center py-5 text-muted">
+                    <i class="fa-solid fa-basket-shopping h1 d-block mb-3"></i>
+                    El carrito está vacío. Agrega productos desde "Levantamiento de Pedido".
+                </div>`;
+            return;
+        }
+
+        carrito.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = "p-3 mb-3 border rounded bg-light";
+            
+            // CORRECCIÓN CRUCIAL: Limpieza y casteo numérico seguro antes de aplicar el .toFixed()
+            let esc1 = parseFloat(String(item.escalas.escala1).replace(/[^0-9.-]+/g,"")) || 0;
+            let esc2 = parseFloat(String(item.escalas.escala2).replace(/[^0-9.-]+/g,"")) || 0;
+            let esc3 = parseFloat(String(item.escalas.escala3).replace(/[^0-9.-]+/g,"")) || 0;
+            let esc4 = parseFloat(String(item.escalas.escala4).replace(/[^0-9.-]+/g,"")) || 0;
+            let esc5 = parseFloat(String(item.escalas.escala5).replace(/[^0-9.-]+/g,"")) || 0;
+
+            let opcionesEscalas = `
+                <option value="escala1" ${item.escalaSeleccionada === 'escala1' && !item.usarPrecioPersonalizado ? 'selected' : ''}>Escala 1 ($${esc1.toFixed(2)})</option>
+                <option value="escala2" ${item.escalaSeleccionada === 'escala2' && !item.usarPrecioPersonalizado ? 'selected' : ''}>Escala 2 ($${esc2.toFixed(2)})</option>
+                <option value="escala3" ${item.escalaSeleccionada === 'escala3' && !item.usarPrecioPersonalizado ? 'selected' : ''}>Escala 3 ($${esc3.toFixed(2)})</option>
+            `;
+            if(esc4 > 0) opcionesEscalas += `<option value="escala4" ${item.escalaSeleccionada === 'escala4' && !item.usarPrecioPersonalizado ? 'selected' : ''}>Escala 4 ($${esc4.toFixed(2)})</option>`;
+            if(esc5 > 0) opcionesEscalas += `<option value="escala5" ${item.escalaSeleccionada === 'escala5' && !item.usarPrecioPersonalizado ? 'selected' : ''}>Escala 5 ($${esc5.toFixed(2)})</option>`;
+            opcionesEscalas += `<option value="personalizado" ${item.usarPrecioPersonalizado ? 'selected' : ''}>Precio personalizado</option>`;
+
+            div.innerHTML = `
+                <div class="row g-3 align-items-center">
+                    <div class="col-md-5">
+                        <span class="fw-bold text-dark d-block">${item.clave}</span>
+                        <small class="text-muted d-block">${item.descripcion}</small>
+                        <span class="small badge bg-secondary mt-1">Bodega: ${item.stockDisponible} pzas</span>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="small text-muted d-block fw-bold">Cantidad:</label>
+                        <input type="number" class="form-control form-control-sm" value="${item.cantidad}" min="1" onchange="cambiarCantidadCarrito(${index}, this.value)">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="small text-muted d-block fw-bold">Escala:</label>
+                        <select class="form-select form-select-sm mb-1" onchange="cambiarTipoPrecio(${index}, this.value)">
+                            ${opcionesEscalas}
+                        </select>
+                        <input type="number" class="form-control form-control-sm" placeholder="Monto $" value="${item.precioPersonalizado || ''}" id="precio_libre_${index}" style="display: ${item.usarPrecioPersonalizado ? 'block' : 'none'};" oninput="cambiarPrecioLibre(${index}, this.value)">
+                    </div>
+                    <div class="col-md-2 text-end">
+                        <button class="btn btn-outline-danger btn-sm" onclick="eliminarItemCarrito(${index})">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            contenedor.appendChild(div);
+        });
+    }
+
+    function cambiarCantidadCarrito(index, valor) {
+        const cant = parseInt(valor);
+        const item = carrito[index];
+        const errorDiv = document.getElementById('errorStockCarrito');
+
+        if (isNaN(cant) || cant <= 0) return;
+
+        if (cant > item.stockDisponible) {
+            errorDiv.style.display = 'block';
+            errorDiv.textContent = `Error: "${item.clave}" supera la disponibilidad real en bodega (${item.stockDisponible} pzas).`;
+            item.cantidad = cant;
+        } else {
+            item.cantidad = cant;
+            let contieneErrores = carrito.some(i => i.cantidad > i.stockDisponible);
+            if (!contieneErrores) errorDiv.style.display = 'none';
+        }
+        calcularTotalPedido();
+    }
+
+    function cambiarTipoPrecio(index, valor) {
+        const item = carrito[index];
+        if (valor === 'personalizado') {
+            item.usarPrecioPersonalizado = true;
+        } else {
+            item.usarPrecioPersonalizado = false;
+            item.escalaSeleccionada = valor;
+        }
+        renderizarCarrito();
+        calcularTotalPedido();
+    }
+
+    function cambiarPrecioLibre(index, valor) {
+        const precio = parseFloat(valor);
+        carrito[index].precioPersonalizado = isNaN(precio) ? 0 : precio;
+        calcularTotalPedido();
+    }
+
+    function eliminarItemCarrito(index) {
+        carrito.splice(index, 1);
+        actualizarContadoresYCarrito();
+        let contieneErrores = carrito.some(i => i.cantidad > i.stockDisponible);
+        if (!contieneErrores) document.getElementById('errorStockCarrito').style.display = 'none';
+    }
+
+    function calcularTotalPedido() {
+        let total = 0;
+        carrito.forEach(item => {
+            let precioRaw = item.usarPrecioPersonalizado ? item.precioPersonalizado : item.escalas[item.escalaSeleccionada];
+            let precioUnitario = parseFloat(String(precioRaw).replace(/[^0-9.-]+/g,"")) || 0;
+            total += (precioUnitario * item.cantidad);
+        });
+        document.getElementById('total-pedido').textContent = `$${total.toLocaleString('es-MX', {minimumFractionDigits: 2})}`;
+    }
+
+    function procesarYEnviarWhatsApp() {
+        const cliente = document.getElementById('nombreCliente').value.trim();
+        const btnEnviar = document.getElementById('btnEnviarPedido');
+
+        if (!cliente) { alert("Por favor, pon el nombre del cliente."); return; }
+        if (carrito.length === 0) { alert("El carrito está vacío."); return; }
+
+        let stockInvalido = carrito.some(item => item.cantidad > item.stockDisponible);
+        if (stockInvalido) { alert("Conflicto de existencias. No se puede enviar el pedido."); return; }
+
+        btnEnviar.disabled = true;
+        btnEnviar.innerHTML = `<div class="spinner-border spinner-border-sm me-2" role="status"></div> Procesando Pedido...`;
+
+        // CORRECCIÓN: no-cors y text/plain en lotes para mitigar bloqueos de CORS masivos de Google
+        // CORRECCIÓN: Usamos mode 'no-cors' para evitar bloqueos del navegador.
+        // Al usar 'no-cors', no podemos especificar Content-Type, 
+        // por lo que enviamos el body directamente.
+        const promesasResta = carrito.map(item => {
+            return fetch(APP_SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors', // Esencial para omitir las restricciones de CORS de Google
+                body: JSON.stringify({
+                    clave: item.clave,
+                    cantidad: item.cantidad,
+                    accion: 'salida' // Esto le indica a tu script que debe RESTAR
+                })
+            });
+        });
+
+        Promise.all(promesasResta)
+            .then(() => {
+                const numeroDestino = document.querySelector('input[name="destinatarioWpp"]:checked').value;
+
+                let mensaje = `*NUEVO PEDIDO - EL TIGRE DEL SURESTE*\n`;
+                mensaje += `*Cliente:* ${cliente}\n`;
+                mensaje += `-------------------------------------------\n\n`;
+
+                let totalGeneral = 0;
+                carrito.forEach(item => {
+                    let precioRaw = item.usarPrecioPersonalizado ? item.precioPersonalizado : item.escalas[item.escalaSeleccionada];
+                    let precioUnitario = parseFloat(String(precioRaw).replace(/[^0-9.-]+/g,"")) || 0;
+                    let tipoPrecioLabel = item.usarPrecioPersonalizado ? "Precio Personalizado" : item.escalaSeleccionada.replace('escala', 'Escala ');
+                    let subtotal = precioUnitario * item.cantidad;
+                    totalGeneral += subtotal;
+
+                    mensaje += `📦 *Producto:* ${item.descripcion}\n`;
+                    mensaje += `  • *Clave:* ${item.clave}\n`;
+                    mensaje += `  • *Cantidad:* ${item.cantidad} pzas\n`;
+                    mensaje += `  • *Precio:* $${precioUnitario.toFixed(2)} (${tipoPrecioLabel})\n`;
+                    mensaje += `  • *Subtotal:* $${subtotal.toFixed(2)}\n\n`;
+                });
+
+                mensaje += `-------------------------------------------\n`;
+                mensaje += `💰 *TOTAL GENERAL:* $${totalGeneral.toFixed(2)}\n\n`;
+                mensaje += `_Formulario despachado desde el Módulo Móvil e inventario sincronizado._`;
+
+                window.open(`https://api.whatsapp.com/send?phone=${numeroDestino}&text=${encodeURIComponent(mensaje)}`, '_blank');
+
+                carrito = [];
+                document.getElementById('nombreCliente').value = '';
+                actualizarContadoresYCarrito();
+                cambiarSeccion('pedido');
+                
+                setTimeout(() => {
+                    obtenerProductosExcel();
+                }, 2000);
+            })
+            .catch(err => {
+                console.error("Error al descontar inventario:", err);
+                alert("Ocurrió un error al sincronizar las bajas en la base de datos de Excel.");
+            })
+            .finally(() => {
+                btnEnviar.disabled = false;
+                btnEnviar.innerHTML = `<i class="fa-brands fa-whatsapp me-2 h5 mb-0 align-middle"></i> Enviar Pedido`;
+            });
+    }
+
+    function mostrarErrorEnPantClean(mensaje) {
+        const cajaError = document.getElementById('cajaAlertaError');
+        if (cajaError) {
+            cajaError.textContent = mensaje;
+            cajaError.style.display = 'block';
+        }
+    }
+
+    // COMPLETADO: Reconstrucción de la función de navegación de secciones que se había cortado
+    function cambiarSeccion(seccion) {
+        const alm = document.getElementById('seccion-almacen');
+        const ped = document.getElementById('seccion-pedido');
+        const car = document.getElementById('seccion-carrito');
+        
+        const btnAlm = document.getElementById('btn-almacen');
+        const btnPed = document.getElementById('btn-pedido');
+
+        // Ocultar todas las pantallas por defecto
+        alm.style.display = 'none';
+        ped.style.display = 'none';
+        car.style.display = 'none';
+
+        // Quitar estado activo a la navegación
+        btnAlm.classList.remove('active');
+        btnPed.classList.remove('active');
+
+        // Activar la pantalla seleccionada
+        if (seccion === 'almacen') {
+            alm.style.display = 'block';
+            btnAlm.classList.add('active');
+        } else if (seccion === 'pedido') {
+            ped.style.display = 'block';
+            btnPed.classList.add('active');
+        } else if (seccion === 'carrito') {
+            car.style.display = 'block';
+        }
+    }
+    </script>
+</body>
+</html>
